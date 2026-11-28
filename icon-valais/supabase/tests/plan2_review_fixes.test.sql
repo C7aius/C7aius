@@ -223,7 +223,13 @@ select is((select count(*)::int from public.attendance where course_id = pg_temp
 insert into ids values ('upd', pg_temp.mk(pg_temp.k('a'), interval '4 days'));
 insert into ids values ('sion', (select id from public.locations where name = 'Sion'));
 insert into ids values ('mart', (select id from public.locations where name = 'Martigny'));
-update public.courses set location_id = pg_temp.k('sion') where id = pg_temp.k('upd');
+-- heures murales Zurich fixes (18:00–19:00, J+4) : les contrôles d'heures ci-dessous
+-- ne dépendent pas de l'heure d'exécution de la suite
+update public.courses
+   set location_id = pg_temp.k('sion'),
+       starts_at = (((now() at time zone 'Europe/Zurich')::date + 4) + time '18:00') at time zone 'Europe/Zurich',
+       ends_at   = (((now() at time zone 'Europe/Zurich')::date + 4) + time '19:00') at time zone 'Europe/Zurich'
+ where id = pg_temp.k('upd');
 select pg_temp.login('a0000000-0000-0000-0000-00000000000a');
 select lives_ok($$ select public.admin_upsert_location(jsonb_build_object('id', pg_temp.k('sion'), 'archived', true));
                    select public.admin_upsert_location(jsonb_build_object('id', pg_temp.k('mart'), 'archived', true)) $$,
